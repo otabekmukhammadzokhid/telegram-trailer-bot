@@ -8,7 +8,11 @@ load_dotenv()
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 
-TRIGGER_WORD = "/trailer"
+# ======================
+# TRAILER CONFIG
+# ======================
+
+TRAILER_TRIGGER = "/trailer"
 
 # Choose one: "text", "photo", "video"
 SEND_TYPE = "photo"
@@ -33,43 +37,80 @@ VIDEO_PATH = "trailer_video.mp4"
 CAPTION = "Please follow the trailer PTI instructions carefully."
 
 
-async def trailer_trigger(update: Update, context: ContextTypes.DEFAULT_TYPE):
+# ======================
+# POLL CONFIG
+# ======================
+
+POLL_TRIGGER = "/poll"
+
+POLL_QUESTION = "All good?"
+
+POLL_OPTIONS = [
+    "tire",
+    "light",
+    "something"
+]
+
+# False = Show who voted
+# True = Anonymous poll
+IS_ANONYMOUS = False
+
+# True = voters can choose multiple options
+ALLOW_MULTIPLE_ANSWERS = True
+
+
+# ======================
+# BOT LOGIC
+# ======================
+
+async def message_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     message = update.effective_message
 
     if not message or not message.text:
         return
 
-    if TRIGGER_WORD.lower() not in message.text.lower():
-        return
-
+    text = message.text.lower()
     chat_id = update.effective_chat.id
 
-    if SEND_TYPE == "text":
-        await context.bot.send_message(
-            chat_id=chat_id,
-            text=TEXT_MESSAGE
-        )
+    # /trailer trigger
+    if TRAILER_TRIGGER.lower() in text:
 
-    elif SEND_TYPE == "photo":
-        with open(PHOTO_PATH, "rb") as photo:
-            await context.bot.send_photo(
+        if SEND_TYPE == "text":
+            await context.bot.send_message(
                 chat_id=chat_id,
-                photo=photo,
-                caption=CAPTION
+                text=TEXT_MESSAGE
             )
 
-    elif SEND_TYPE == "video":
-        with open(VIDEO_PATH, "rb") as video:
-            await context.bot.send_video(
+        elif SEND_TYPE == "photo":
+            with open(PHOTO_PATH, "rb") as photo:
+                await context.bot.send_photo(
+                    chat_id=chat_id,
+                    photo=photo,
+                    caption=CAPTION
+                )
+
+        elif SEND_TYPE == "video":
+            with open(VIDEO_PATH, "rb") as video:
+                await context.bot.send_video(
+                    chat_id=chat_id,
+                    video=video,
+                    caption=CAPTION
+                )
+
+        else:
+            await context.bot.send_message(
                 chat_id=chat_id,
-                video=video,
-                caption=CAPTION
+                text="Bot error: SEND_TYPE must be text, photo, or video."
             )
 
-    else:
-        await context.bot.send_message(
+    # /poll trigger
+    if POLL_TRIGGER.lower() in text:
+        await context.bot.send_poll(
             chat_id=chat_id,
-            text="Bot error: SEND_TYPE must be text, photo, or video."
+            question=POLL_QUESTION,
+            options=POLL_OPTIONS,
+            is_anonymous=IS_ANONYMOUS,
+            allows_multiple_answers=ALLOW_MULTIPLE_ANSWERS
         )
 
 
@@ -79,7 +120,7 @@ def main():
 
     app = Application.builder().token(BOT_TOKEN).build()
 
-    app.add_handler(MessageHandler(filters.TEXT, trailer_trigger))
+    app.add_handler(MessageHandler(filters.TEXT, message_handler))
 
     print("Bot is running...")
     app.run_polling()
